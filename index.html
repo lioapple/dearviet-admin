@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Dear Việt · Quản trị</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500&family=Cormorant+Garamond:ital,wght@1,500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#EEEBE5;--paper:#FBFAF7;--ink:#1A2330;--mute:#6B7480;--line:#DAD6CC;--gold:#B8913F;--bad:#A8324A;--ok:#3F7A6C}
+@media(prefers-color-scheme:dark){:root{--bg:#0D141B;--paper:#18232D;--ink:#ECE8DF;--mute:#8E9AA5;--line:#2A3743;--gold:#D4AF66;--bad:#E0889F;--ok:#7CC4B1;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.55 "Be Vietnam Pro",system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+h1{font:italic 500 28px "Cormorant Garamond",serif;margin:0}
+header{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center;padding:16px clamp(14px,4vw,40px);border-bottom:1px solid var(--line)}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+button,select,input,textarea{font:inherit;color:inherit}
+nav button,.btn{border:1px solid var(--line);background:var(--paper);padding:7px 14px;border-radius:999px;cursor:pointer;font-size:13px}
+nav button[aria-pressed=true],.btn.pri{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.btn.bad{color:var(--bad)}
+main{max-width:980px;margin:0 auto;padding:22px clamp(14px,4vw,40px) 60px}
+.card{background:var(--paper);border:1px solid var(--line);padding:16px;margin-bottom:12px}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:10px 0}
+.f label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mute)}
+.f label.chk{flex-direction:row;align-items:center;gap:8px}
+.f input[type=text],.f input[type=date],.f select,.f textarea,.f input[type=file],.login input{background:var(--bg);border:1px solid var(--line);padding:8px 10px;color:var(--ink)}
+.f textarea{grid-column:1/-1;resize:vertical}.f label:has(textarea){grid-column:1/-1}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sp{justify-content:space-between}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.grid img{width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--line);display:block}
+.tag{display:inline-block;font-size:11.5px;padding:1px 8px;border:1px solid var(--line);border-radius:999px;margin:2px 3px 2px 0;color:var(--mute)}
+.mute{color:var(--mute);font-size:13px}.msg{color:var(--bad);min-height:1.4em;font-size:13px}.msg.ok{color:var(--ok)}
+.login{max-width:340px;margin:12vh auto;display:flex;flex-direction:column;gap:10px;padding:0 16px}
+[hidden]{display:none!important}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+</head>
+<body>
+<form class="login" id="login" hidden>
+  <h1>Dear Việt · Quản trị</h1>
+  <input id="em" type="email" placeholder="Email" autocomplete="username" required>
+  <input id="pw" type="password" placeholder="Mật khẩu" autocomplete="current-password" required>
+  <button class="btn pri">Đăng nhập</button><p class="msg" id="lmsg"></p>
+</form>
+<div id="app" hidden>
+  <header><h1>Dear Việt · Quản trị</h1>
+    <nav id="nav"><button data-v="media" aria-pressed="true">Thư viện</button><button data-v="ctx" aria-pressed="false">Our Story</button><button data-v="scn" aria-pressed="false">Kịch bản</button><button id="out">Đăng xuất</button></nav></header>
+  <main id="view"></main>
+</div>
+<script>
+const sb=supabase.createClient(DV.url,DV.key),$=s=>document.querySelector(s);
+const el=(t,a={},...c)=>{const e=document.createElement(t);for(const k in a){k.startsWith('on')?e.addEventListener(k.slice(2),a[k]):e.setAttribute(k,a[k])}c.flat().forEach(x=>e.append(x&&x.nodeType?x:document.createTextNode(x==null?'':x)));return e};
+const CATS={about_viet:'Về Việt',our_relationship:'Chúng ta',current_life:'Hiện tại',shared_dreams:'Ước mơ chung',viet_world:'Thế giới của Việt',letter_ideas:'Ý tưởng thư',boundaries:'Giới hạn',voice:'Giọng văn'};
+const TYPES={fact:'Sự thật',observation:'Quan sát',possibility:'Khả năng',dream:'Ước mơ'};
+const IMP={low:'Thấp',medium:'Trung bình',high:'Cao'};
+const PERM={restricted:'Hạn chế (chỉ khi chọn)',approved:'Cho AI dùng',do_not_use:'Không dùng'};
+const SCN={possible:'Có thể xảy ra',under_consideration:'Đang cân nhắc',active:'Đang diễn ra',unlikely:'Khó xảy ra',no_longer_relevant:'Không còn liên quan'};
+const CH={'':'(không)',little_things:'Little Things',places_to_go:'Places to Go',your_world_my_world:'Your World, My World',adventures_together:'Adventures Together',always_becoming:'Always Becoming'};
+const D={
+ ctx:[['title','Tiêu đề','text'],['description','Mô tả chi tiết','area'],['category','Danh mục','sel',CATS],['entry_type','Loại','sel',TYPES],['period_label','Thời gian','text'],['tags','Thẻ (cách nhau bằng dấu phẩy)','tags'],['importance','Mức quan trọng','sel',IMP],['ai_permission','Quyền cho AI','sel',PERM],['review_at','Ngày xem lại','date']],
+ scn:[['name','Tên kịch bản','text'],['description','Mô tả','area'],['status','Trạng thái','sel',SCN],['start_date','Từ ngày','date'],['end_date','Đến ngày','date'],['private_notes','Ghi chú riêng','area'],['may_mention_in_letters','Cho phép nhắc trong thư','chk']],
+ photo:[['title','Tiêu đề','text'],['description','Mô tả','area'],['taken_at','Ngày chụp','date'],['location','Địa điểm','text'],['chapter','Chương','sel',CH],['tags','Thẻ','tags'],['approved_for_ai','Cho AI dùng','chk']],
+ yt:[['url','Link YouTube','text'],['title','Tiêu đề','text'],['notes','Ghi chú','area'],['category','Phân loại (nhạc, biểu diễn…)','text'],['tags','Thẻ','tags'],['performed_by_viet','Việt biểu diễn','chk'],['approved_for_ai','Cho AI dùng','chk']]};
+function form(def,init,save,cancel,extra=[]){
+  const f=el('form',{class:'card'}),g=el('div',{class:'f'}),inp={},msg=el('p',{class:'msg'});
+  extra.forEach(x=>g.append(x));
+  def.forEach(([k,l,t,o])=>{let i;
+    if(t==='area')i=el('textarea',{rows:3});
+    else if(t==='sel')i=el('select',{},Object.entries(o).map(([v,n])=>el('option',{value:v},n)));
+    else if(t==='chk')i=el('input',{type:'checkbox'});
+    else i=el('input',{type:t==='date'?'date':'text'});
+    if(['title','name','url'].includes(k))i.required=true;
+    const v=init&&init[k];if(t==='chk')i.checked=!!v;else if(t==='tags')i.value=(v||[]).join(', ');else if(v!=null)i.value=v;
+    inp[k]=i;g.append(el('label',{class:t==='chk'?'chk':''},l,i))});
+  f.append(g,el('div',{class:'row'},el('button',{class:'btn pri'},'Lưu'),cancel?el('button',{type:'button',class:'btn',onclick:cancel},'Hủy'):''),msg);
+  f.addEventListener('submit',async e=>{e.preventDefault();const d={};
+    def.forEach(([k,,t])=>{const i=inp[k];d[k]=t==='chk'?i.checked:t==='tags'?i.value.split(',').map(s=>s.trim()).filter(Boolean):t==='area'?i.value.trim():(i.value.trim()||null)});
+    msg.className='msg';msg.textContent='Đang lưu…';
+    try{await save(d);}catch(er){msg.textContent=er.message||String(er)}});
+  return f}
+const ytId=u=>{const m=(u||'').match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/);return m&&m[1]};
+async function list(table,order){const {data,error}=await sb.from(table).select('*').order(order,{ascending:false});if(error)throw error;return data}
+const tags=a=>(a||[]).map(t=>el('span',{class:'tag'},t));
+const confirmDel=async(table,id,what)=>{if(!confirm('Xóa "'+what+'"? Không thể hoàn tác.'))return false;const {error}=await sb.from(table).delete().eq('id',id);if(error){alert(error.message);return false}return true};
+
+async function crud(root,table,def,order,card){
+  root.replaceChildren();const slot=el('div'),box=el('div'),err=el('p',{class:'msg'});
+  const open=row=>{slot.replaceChildren(form(def,row,async d=>{const q=row?sb.from(table).update(d).eq('id',row.id):sb.from(table).insert(d);const {error}=await q;if(error)throw error;slot.replaceChildren();load()},()=>slot.replaceChildren()))};
+  async function load(){try{const rows=await list(table,order);box.replaceChildren(...rows.map(r=>el('div',{class:'card'},card(r),el('div',{class:'row'},el('button',{class:'btn',onclick:()=>{open(r);slot.scrollIntoView({behavior:'smooth'})}},'Sửa'),el('button',{class:'btn bad',onclick:async()=>{if(await confirmDel(table,r.id,r.title||r.name))load()}},'Xóa')))));if(!rows.length)box.append(el('p',{class:'mute'},'Chưa có mục nào.'));err.textContent=''}catch(e){err.textContent=e.message}}
+  root.append(el('div',{class:'row sp'},el('button',{class:'btn pri',onclick:()=>open(null)},'+ Thêm mới')),slot,err,box);load()}
+
+const ctxView=r=>crud(r,'context_entries',D.ctx,'updated_at',x=>[el('b',{},x.title),el('div',{class:'mute'},[CATS[x.category],TYPES[x.entry_type],'Quan trọng: '+IMP[x.importance],'AI: '+PERM[x.ai_permission]].join(' · ')),el('p',{},x.description),tags(x.tags)]);
+const scnView=r=>crud(r,'scenarios',D.scn,'updated_at',x=>[el('b',{},x.name),el('div',{class:'mute'},SCN[x.status]+(x.may_mention_in_letters?' · được nhắc trong thư':' · không nhắc trong thư')),el('p',{},x.description)]);
+
+async function mediaView(root){
+  root.replaceChildren();const slot=el('div'),grid=el('div',{class:'grid'}),err=el('p',{class:'msg'});
+  const file=el('input',{type:'file',accept:'image/jpeg,image/png,image/webp'});
+  const open=(kind,row)=>{
+    const def=D[kind==='photo'?'photo':'yt'],init=row?(kind==='yt'?{...row}:row):null,done=()=>{slot.replaceChildren();load()};
+    slot.replaceChildren(form(def,init,async d=>{
+      if(kind==='photo'){
+        if(row){const {error}=await sb.from('media').update(d).eq('id',row.id);if(error)throw error;return done()}
+        const f=file.files[0];if(!f)throw new Error('Hãy chọn một ảnh');if(f.size>10485760)throw new Error('Ảnh tối đa 10 MB');
+        const ext=(f.type.split('/')[1]||'jpg').replace('jpeg','jpg'),path='photos/'+crypto.randomUUID()+'.'+ext;
+        let r=await sb.storage.from('media').upload(path,f,{contentType:f.type});if(r.error)throw r.error;
+        r=await sb.from('media').insert({media_type:'photo',storage_path:path,...d});if(r.error){await sb.storage.from('media').remove([path]);throw r.error}
+      }else{
+        const id=ytId(d.url);if(!id)throw new Error('Link YouTube chưa hợp lệ');
+        const rec={...d,youtube_id:id,thumbnail_url:'https://i.ytimg.com/vi/'+id+'/hqdefault.jpg'};
+        const {error}=await (row?sb.from('media').update(rec).eq('id',row.id):sb.from('media').insert({media_type:'youtube',...rec}));if(error)throw error}
+      done()},()=>slot.replaceChildren(),kind==='photo'&&!row?[el('label',{},'Ảnh (JPG, PNG, WebP)',file)]:[]))};
+  async function load(){try{
+    const rows=await list('media','created_at'),paths=rows.filter(r=>r.storage_path).map(r=>r.storage_path),urls={};
+    if(paths.length){const {data}=await sb.storage.from('media').createSignedUrls(paths,3600);(data||[]).forEach(x=>urls[x.path]=x.signedUrl)}
+    grid.replaceChildren(...rows.map(r=>el('div',{class:'card'},
+      el('img',{src:r.media_type==='photo'?(urls[r.storage_path]||''):r.thumbnail_url,alt:r.title,loading:'lazy'}),
+      el('b',{},r.title),el('div',{class:'mute'},[r.media_type==='photo'?'Ảnh':'YouTube',r.taken_at,r.location].filter(Boolean).join(' · ')),tags(r.tags),
+      el('label',{class:'mute'},el('input',{type:'checkbox',...(r.approved_for_ai?{checked:''}:{}),onchange:async e=>{const {error}=await sb.from('media').update({approved_for_ai:e.target.checked}).eq('id',r.id);if(error){alert(error.message);load()}}})," Cho AI dùng"),
+      el('div',{class:'row'},el('button',{class:'btn',onclick:()=>{open(r.media_type==='photo'?'photo':'yt',r);slot.scrollIntoView({behavior:'smooth'})}},'Sửa'),
+        el('button',{class:'btn bad',onclick:async()=>{if(await confirmDel('media',r.id,r.title)){if(r.storage_path)await sb.storage.from('media').remove([r.storage_path]);load()}}},'Xóa')))));
+    if(!rows.length)grid.replaceChildren(el('p',{class:'mute'},'Chưa có ảnh hay video nào.'));err.textContent=''}catch(e){err.textContent=e.message}}
+  root.append(el('div',{class:'row'},el('button',{class:'btn pri',onclick:()=>open('photo')},'+ Tải ảnh lên'),el('button',{class:'btn pri',onclick:()=>open('yt')},'+ Thêm YouTube')),slot,err,grid);load()}
+
+const V={media:mediaView,ctx:ctxView,scn:scnView};
+function go(v){document.querySelectorAll('#nav [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));V[v]($('#view'))}
+document.querySelectorAll('#nav [data-v]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
+$('#out').addEventListener('click',async()=>{await sb.auth.signOut();boot()});
+$('#login').addEventListener('submit',async e=>{e.preventDefault();$('#lmsg').textContent='';
+  const {error}=await sb.auth.signInWithPassword({email:$('#em').value,password:$('#pw').value});
+  if(error)$('#lmsg').textContent='Đăng nhập không thành công';else boot()});
+async function boot(){
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session){$('#login').hidden=false;$('#app').hidden=true;return}
+  const {data}=await sb.from('settings').select('id').maybeSingle();   // returns a row only for admins (RLS)
+  if(!data){await sb.auth.signOut();$('#login').hidden=false;$('#app').hidden=true;$('#lmsg').textContent='Tài khoản này không có quyền quản trị';return}
+  $('#login').hidden=true;$('#app').hidden=false;go('media')}
+boot();
+</script>
+</body>
+</html>
