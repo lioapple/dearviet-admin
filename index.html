@@ -131,8 +131,8 @@ $('#login').addEventListener('submit',async e=>{e.preventDefault();$('#lmsg').te
 async function boot(){
   const {data:{session}}=await sb.auth.getSession();
   if(!session){$('#login').hidden=false;$('#app').hidden=true;return}
-  const {data}=await sb.from('settings').select('id').maybeSingle();   // returns a row only for admins (RLS)
-  if(!data){await sb.auth.signOut();$('#login').hidden=false;$('#app').hidden=true;$('#lmsg').textContent='Tài khoản này không có quyền quản trị';return}
+  const {data,error:ae}=await sb.from('settings').select('id').maybeSingle();   // returns a row only for admins (RLS)
+  if(!data){await sb.auth.signOut();$('#login').hidden=false;$('#app').hidden=true;$('#lmsg').textContent='Tài khoản này không có quyền quản trị'+(ae?' — '+ae.message:' — bảng settings trống hoặc tài khoản không nằm trong app_admins');return}
   $('#login').hidden=true;$('#app').hidden=false;go('media')}
 boot();
 </script>
