@@ -7,16 +7,16 @@ const IT = { none: 'Không tương tác', multiple_choice: 'Chọn đáp án', o
 const SK = { birthday: 'Sinh nhật', holiday: 'Ngày lễ', anniversary: 'Kỷ niệm', other: 'Khác' };
 const CHK = { health: 'Không nhắc sức khỏe', grim: 'Không chia tay / đếm ngược', pressure: 'Không hối thúc', length_ok: 'Độ dài phù hợp' };
 const BAD = /ung thư|bệnh|điều trị|tạm biệt|lần cuối|đếm ngược|cancer|chemo|goodbye|farewell|last chance/i;
-const stl = document.createElement('style'); stl.textContent = '.pv{font:italic 400 19px/1.7 "Cormorant Garamond",serif}.pv p{margin:0 0 .8em}.two{display:grid;grid-template-columns:1.4fr 1fr;gap:14px}@media(max-width:760px){.two{grid-template-columns:1fr}}.f label{min-width:0}.f textarea{min-height:90px}.big textarea{min-height:260px}'; document.head.append(stl);
+const stl = document.createElement('style'); stl.textContent = '.lrow{display:grid;grid-template-columns:auto auto 1fr auto;gap:10px;align-items:center;padding:9px 12px;border:1px solid var(--line);background:var(--paper);margin-bottom:5px;cursor:pointer}.lrow:hover{border-color:var(--gold)}.lt{min-width:0}.lt b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lt span{display:block;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.btn[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}.bg{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px}.bg .card{margin:0}.bg p{margin:.4em 0;font:italic 400 17px/1.55 "Cormorant Garamond",serif}.pv{font:italic 400 19px/1.7 "Cormorant Garamond",serif}.pv p{margin:0 0 .8em}.two{display:grid;grid-template-columns:1.4fr 1fr;gap:14px}@media(max-width:760px){.two{grid-template-columns:1fr}}.f label{min-width:0}.f textarea{min-height:90px}.big textarea{min-height:260px}'; document.head.append(stl);
 const fmt = d => d ? new Date(d).toLocaleString('vi-VN', { dateStyle: 'medium', timeStyle: 'short' }) : '';
 const mk = (o, v) => { const s = el('select', {}, Object.entries(o).map(([k, n]) => el('option', { value: k }, n))); s.value = v; return s };
 const lab = (t, i) => el('label', {}, t, i);
 const bd = (t, c) => el('span', { class: 'tag', style: c ? 'color:var(--' + c + ');border-color:var(--' + c + ')' : '' }, t);
 async function fnErr(error, data) { if (data && data.error) return data.error; try { return (await error.context.json()).error || error.message } catch (e) { return error.message } }
-async function generate(kind, language, special) {
-  const { data, error } = await sb.functions.invoke('generate-letter', { body: { kind, language, special_date_id: special || undefined } });
+async function generate(kind, language, special, count) {
+  const { data, error } = await sb.functions.invoke('generate-letter', { body: { kind, language, special_date_id: special || undefined, count } });
   if (error || (data && data.error)) throw new Error(await fnErr(error, data));
-  return data.letter;
+  return data.letters || [data.letter];
 }
 
 async function overView(root) {
@@ -34,7 +34,7 @@ async function overView(root) {
   root.append(
     el('div', { class: 'card row sp' }, el('div', {}, el('b', {}, 'Tạm dừng mọi lịch gửi'), el('div', { class: 'mute' }, 'Khi bật, không thư nào được gửi.')), el('label', { class: 'row' }, pause, ps)),
     el('div', { class: 'grid' },
-      stat(L.filter(l => l.status === 'draft' && !l.auto_send).length, 'bản nháp chờ duyệt'), stat(L.filter(l => l.status === 'held').length, 'thư bị giữ lại'),
+      stat(L.filter(l => l.status === 'draft' && !l.auto_send).length, 'bản nháp chờ duyệt'), stat(L.filter(l => l.status === 'held').length, 'thư bị giữ lại'), stat(L.filter(l => l.kind === 'quote' && l.status === 'draft' && l.auto_send).length, 'trích dẫn soạn sẵn'),
       stat(b.approved_ahead + '/' + b.target_weeks, 'thư tuần đã duyệt sẵn / mục tiêu (tuần)'), stat(L.filter(l => l.status === 'sent').length, 'thư đã gửi'),
       stat(i.sent_letters ? Math.round(100 * i.interactive_letters / i.sent_letters) + '%' : '—', 'thư tương tác (30 ngày)'),
       stat(nx ? nx.s.name + ' · ' + nx.d.toLocaleDateString('vi-VN') : '—', 'dịp đặc biệt sắp tới')),
@@ -47,23 +47,63 @@ async function overView(root) {
 
 async function lettersView(root) {
   root.replaceChildren();
-  const msg = el('p', { class: 'msg' }), box = el('div');
-  const kind = mk(KD, 'letter'), lang = mk(LG, 'vi'), sd = mk({ '': '(không chọn)' }, ''), fl = mk({ open: 'Đang dùng', all: 'Tất cả', ...ST }, 'open');
+  const msg = el('p', { class: 'msg' }), tabs = el('div', { class: 'row' }), tools = el('div', { class: 'row' }), box = el('div'), more = el('div'), stockBar = el('div', { class: 'card row sp' });
+  const SEG = { review: ['Cần duyệt', l => l.status === 'draft' && !l.auto_send], quotes: ['Trích dẫn sẵn', l => l.kind === 'quote' && l.status === 'draft' && l.auto_send], queue: ['Đã duyệt / lịch', l => ['approved', 'scheduled', 'sending'].includes(l.status)], held: ['Bị giữ / lỗi', l => ['held', 'failed'].includes(l.status)], sent: ['Đã gửi', l => l.status === 'sent'], archived: ['Lưu trữ', l => l.status === 'archived'] };
+  let seg = 'review', q = '', kf = '', limit = 30, all = [], target = 8; const sel = new Set();
+  const kind = mk(KD, 'letter'), lang = mk(LG, 'vi'), sd = mk({ '': '(không chọn)' }, '');
   const { data: sds } = await sb.from('special_dates').select('id,name,event_date'); (sds || []).forEach(s => sd.append(el('option', { value: s.id }, s.name + ' · ' + s.event_date)));
-  const gen = el('button', { class: 'btn pri', onclick: async () => {
-    gen.disabled = true; msg.className = 'msg'; msg.textContent = 'Đang nhờ AI viết, mất khoảng 10–30 giây…';
-    try { const l = await generate(kind.value, lang.value, sd.value); edit(root, l.id) } catch (e) { msg.textContent = e.message; gen.disabled = false } } }, 'Nhờ AI viết');
-  async function list() {
-    const { data, error } = await sb.from('letters').select('*').order('created_at', { ascending: false }); if (error) { msg.textContent = error.message; return }
-    const rows = data.filter(l => fl.value === 'all' || (fl.value === 'open' ? l.status !== 'archived' : l.status === fl.value));
-    box.replaceChildren(...rows.map(l => el('div', { class: 'card row sp' }, el('div', {}, el('b', {}, l.title), el('div', {}, bd(KD[l.kind]), bd(ST[l.status], l.status === 'held' || l.status === 'failed' ? 'bad' : l.status === 'sent' ? 'ok' : ''), l.auto_send ? bd('tự gửi') : '', bd(LG[l.language])),
-      el('div', { class: 'mute' }, l.hold_reason || (l.scheduled_at ? 'Lịch: ' + fmt(l.scheduled_at) : fmt(l.created_at)))), el('button', { class: 'btn', onclick: () => edit(root, l.id) }, 'Mở'))));
-    if (!rows.length) box.append(el('p', { class: 'mute' }, 'Chưa có thư nào.'));
+  const nOf = () => kind.value === 'quote' ? 5 : 3;
+  const gen = el('button', { class: 'btn pri' }, ''), lbl = () => { gen.textContent = 'Nhờ AI viết ' + nOf() + ' bản' }; lbl(); kind.addEventListener('change', lbl);
+  gen.addEventListener('click', async () => {
+    gen.disabled = true; msg.className = 'msg'; msg.textContent = 'Đang nhờ AI viết ' + nOf() + ' bản, mất khoảng 15–40 giây…';
+    try { const ls = await generate(kind.value, lang.value, sd.value, nOf()); if (ls.length > 1 && kind.value !== 'quote') batchView(root, ls.map(l => l.id)); else { msg.className = 'msg ok'; msg.textContent = 'Đã tạo ' + ls.length + ' bản.'; seg = kind.value === 'quote' ? 'quotes' : 'review'; await load(); gen.disabled = false } } catch (e) { msg.textContent = e.message; gen.disabled = false } });
+  const bulk = async what => { const ids = [...sel]; if (!ids.length) return; if (what === 'delete' && !confirm('Xóa ' + ids.length + ' thư? Không thể hoàn tác.')) return;
+    const r = what === 'delete' ? await sb.from('letters').delete().in('id', ids) : await sb.from('letters').update({ status: 'archived' }).in('id', ids); if (r.error) msg.textContent = r.error.message; sel.clear(); await load() };
+  const search = el('input', { type: 'text', placeholder: 'Tìm trong tiêu đề và nội dung…' }); search.addEventListener('input', () => { q = search.value; limit = 30; draw() });
+  const kfs = mk({ '': 'Mọi loại', ...KD }, ''); kfs.addEventListener('change', () => { kf = kfs.value; limit = 30; draw() });
+  const refill = el('button', { class: 'btn', onclick: async e => { e.target.disabled = true; msg.className = 'msg'; msg.textContent = 'Đang soạn thêm trích dẫn…'; try { await generate('quote', lang.value, null, 5); msg.className = 'msg ok'; msg.textContent = 'Đã soạn thêm trích dẫn.'; seg = 'quotes'; await load() } catch (er) { msg.textContent = er.message } e.target.disabled = false } }, 'Soạn thêm 5 trích dẫn');
+  function draw() {
+    const f = SEG[seg][1], qq = q.trim().toLowerCase();
+    const rows = all.filter(f).filter(l => (!kf || l.kind === kf) && (!qq || (l.title + ' ' + l.content).toLowerCase().includes(qq)));
+    tabs.replaceChildren(...Object.entries(SEG).map(([k, [n, fn]]) => el('button', { class: 'btn', 'aria-pressed': String(k === seg), onclick: () => { seg = k; limit = 30; sel.clear(); draw() } }, n + ' (' + all.filter(fn).length + ')')));
+    const ready = all.filter(SEG.quotes[1]).length; stockBar.replaceChildren(el('div', {}, el('b', {}, 'Trích dẫn soạn sẵn: ' + ready + ' / ' + target), el('div', { class: 'mute' }, 'Hệ thống tự soạn thêm mỗi ngày khi còn ít hơn mục tiêu.')), refill);
+    const items = [], seen = new Set();
+    for (const l of rows) { if (seg === 'review' && l.batch_id) { if (seen.has(l.batch_id)) continue; seen.add(l.batch_id); const g = rows.filter(x => x.batch_id === l.batch_id); if (g.length > 1) { items.push({ g }); continue } } items.push({ l }) }
+    const single = items.filter(x => x.l).map(x => x.l.id), ck = el('input', { type: 'checkbox' }); ck.checked = single.length > 0 && single.every(id => sel.has(id));
+    ck.addEventListener('change', () => { single.forEach(id => ck.checked ? sel.add(id) : sel.delete(id)); draw() });
+    tools.replaceChildren(el('label', { class: 'row mute' }, ck, 'Chọn tất cả'), sel.size ? el('div', { class: 'row' }, el('b', {}, sel.size + ' đã chọn'), el('button', { class: 'btn bad', onclick: () => bulk('delete') }, 'Xóa'), el('button', { class: 'btn', onclick: () => bulk('archive') }, 'Lưu trữ'), el('button', { class: 'btn', onclick: () => { sel.clear(); draw() } }, 'Bỏ chọn')) : '');
+    box.replaceChildren(...items.slice(0, limit).map(it => {
+      if (it.g) return el('div', { class: 'lrow', onclick: () => batchView(root, it.g.map(x => x.id)) }, el('span', {}), bd(it.g.length + ' bản'), el('div', { class: 'lt' }, el('b', {}, 'Chọn một trong ' + it.g.length + ' bản: ' + it.g.map(x => x.title).join(' · ')), el('span', {}, fmt(it.g[0].created_at))), bd('Chọn bản', 'gold'));
+      const l = it.l, cb = el('input', { type: 'checkbox' }); cb.checked = sel.has(l.id); cb.addEventListener('change', () => { cb.checked ? sel.add(l.id) : sel.delete(l.id); draw() });
+      return el('div', { class: 'lrow', onclick: e => { if (e.target.type !== 'checkbox') edit(root, l.id) } }, cb, bd(KD[l.kind]), el('div', { class: 'lt' }, el('b', {}, l.title), el('span', {}, l.hold_reason || l.content.replace(/\s+/g, ' ').slice(0, 120))), el('span', { class: 'mute' }, l.scheduled_at ? fmt(l.scheduled_at) : fmt(l.created_at)));
+    }));
+    if (!items.length) box.append(el('p', { class: 'mute' }, 'Không có thư nào trong mục này.'));
+    more.replaceChildren(items.length > limit ? el('button', { class: 'btn', onclick: () => { limit += 30; draw() } }, 'Xem thêm (' + (items.length - limit) + ')') : '');
   }
-  fl.addEventListener('change', list);
-  root.append(el('div', { class: 'card' }, el('b', {}, 'Tạo thư mới bằng AI'), el('div', { class: 'f' }, lab('Loại', kind), lab('Ngôn ngữ', lang), lab('Dịp đặc biệt (nếu có)', sd)), gen), msg, el('div', { class: 'row' }, lab('Hiển thị', fl)), box);
-  await list();
+  async function load() {
+    const [a, st] = await Promise.all([sb.from('letters').select('id,title,content,kind,status,auto_send,batch_id,scheduled_at,created_at,hold_reason').order('created_at', { ascending: false }), sb.from('settings').select('quote_stock_target').eq('id', 1).single()]);
+    if (a.error) { msg.textContent = a.error.message; return } all = a.data || []; target = (st.data && st.data.quote_stock_target) || 8; draw();
+  }
+  root.append(el('div', { class: 'card' }, el('b', {}, 'Tạo thư mới bằng AI'), el('div', { class: 'f' }, lab('Loại', kind), lab('Ngôn ngữ', lang), lab('Dịp đặc biệt (nếu có)', sd)), gen, el('div', { class: 'mute' }, 'Thư tuần và thư dịp đặc biệt ra 3 bản khác nhau để chọn; trích dẫn ra 5 bản.')), msg, stockBar, tabs, el('div', { class: 'row' }, lab('Tìm', search), lab('Loại', kfs)), tools, box, more);
+  await load();
   if (window._open) { const id = window._open; window._open = null; edit(root, id) }
+}
+
+async function batchView(root, ids) {
+  root.replaceChildren(el('p', { class: 'mute' }, 'Đang tải…'));
+  const { data, error } = await sb.from('letters').select('*').in('id', ids).order('created_at'); if (error) { root.replaceChildren(el('p', { class: 'msg' }, error.message)); return }
+  let rows = data || [];
+  const draw = () => {
+    if (rows.length <= 1) { rows.length ? edit(root, rows[0].id) : lettersView(root); return }
+    root.replaceChildren(el('div', { class: 'row sp' }, el('button', { class: 'btn', onclick: () => lettersView(root) }, '← Danh sách'), el('b', {}, 'Chọn một trong ' + rows.length + ' bản')),
+      el('div', { class: 'bg' }, ...rows.map(l => el('div', { class: 'card' }, el('div', {}, bd(l.chapter || 'không chương'), l.status === 'held' ? bd('bị giữ', 'bad') : ''), el('h3', {}, l.title), ...l.content.split(/\n+/).filter(Boolean).map(p => el('p', {}, p)),
+        l.interaction_type !== 'none' ? el('div', { class: 'mute' }, 'Tương tác: ' + IT[l.interaction_type] + ' — ' + (l.interaction_question || '')) : '',
+        el('div', { class: 'row' }, el('button', { class: 'btn pri', onclick: async () => { const others = rows.filter(x => x.id !== l.id).map(x => x.id); if (!confirm('Giữ bản này và xóa ' + others.length + ' bản còn lại?')) return; const r = await sb.from('letters').delete().in('id', others); if (r.error) { alert(r.error.message); return } await sb.from('letters').update({ batch_id: null }).eq('id', l.id); edit(root, l.id) } }, 'Chọn bản này'),
+          el('button', { class: 'btn', onclick: () => edit(root, l.id) }, 'Mở để sửa'),
+          el('button', { class: 'btn bad', onclick: async () => { const r = await sb.from('letters').delete().eq('id', l.id); if (r.error) { alert(r.error.message); return } rows = rows.filter(x => x.id !== l.id); draw() } }, 'Xóa'))))),
+      el('div', { class: 'row', style: 'margin-top:12px' }, el('button', { class: 'btn bad', onclick: async () => { if (!confirm('Xóa cả ' + rows.length + ' bản?')) return; await sb.from('letters').delete().in('id', rows.map(x => x.id)); lettersView(root) } }, 'Xóa cả nhóm')));
+  };
+  draw();
 }
 
 async function ctxUsed(id) {
@@ -96,7 +136,7 @@ async function edit(root, id) {
       if ((L.status === 'held' || BAD.test(c.value + t.value)) && !confirm('Thư này ' + (L.hold_reason ? 'đang bị giữ: ' + L.hold_reason : 'có từ nhạy cảm') + '. Anh đã đọc kỹ và vẫn muốn duyệt?')) throw new Error('Đã hủy duyệt');
       await upd({ ...payload(), status: sc.value ? 'scheduled' : 'approved', approved_at: new Date().toISOString(), scheduled_at: sc.value ? new Date(sc.value).toISOString() : null, hold_reason: null }); await saveMedia() }, 'Đã duyệt. Hệ thống sẽ gửi theo lịch (Bước 4).')),
     btn('Về bản nháp', '', () => run(() => upd({ status: 'draft', approved_at: null, scheduled_at: null }), 'Đã đưa về bản nháp.')),
-    btn('Tạo lại', '', () => run(async () => { msg.textContent = 'Đang nhờ AI viết lại…'; const n = await generate(L.kind, lg.value, L.special_date_id); await upd({ status: 'archived' }); edit(root, n.id) })),
+    btn('Tạo lại', '', () => run(async () => { msg.textContent = 'Đang nhờ AI viết lại…'; const n = (await generate(L.kind, lg.value, L.special_date_id, 1))[0]; await upd({ status: 'archived' }); edit(root, n.id) })),
     btn('Lưu trữ', '', () => run(async () => { await upd({ status: 'archived' }); lettersView(root) })),
     btn('Xóa', 'bad', async () => { if (confirm('Xóa thư này? Không thể hoàn tác.')) { const { error } = await sb.from('letters').delete().eq('id', id); if (error) alert(error.message); else lettersView(root) } })];
   const chk = L.safety_checks || {};
@@ -123,9 +163,9 @@ const sdView = r => crud(r, 'special_dates', [['name', 'Tên dịp', 'text'], ['
   x => [el('b', {}, x.name), el('div', { class: 'mute' }, SK[x.kind] + ' · ' + x.event_date + (x.recurring_yearly ? ' · lặp hằng năm' : '')), el('p', {}, x.note)]);
 
 async function setView(root) {
-  root.replaceChildren(); const { data } = await sb.from('settings').select('*').eq('id', 1).single(), num = ['buffer_weeks', 'media_reuse_days', 'min_interactive_percent'];
-  const def = [['paused', 'Tạm dừng mọi lịch gửi', 'chk'], ['default_language', 'Ngôn ngữ mặc định', 'sel', LG], ['voice_guide', 'Hướng dẫn giọng văn (AI đọc mỗi lần viết, nên ngắn gọn, không ghi chi tiết sức khỏe)', 'area'], ['buffer_weeks', 'Số tuần thư duyệt sẵn mục tiêu', 'text'], ['media_reuse_days', 'Số ngày không dùng lại cùng media', 'text'], ['min_interactive_percent', 'Tỷ lệ thư tương tác tối thiểu (%)', 'text']];
+  root.replaceChildren(); const { data } = await sb.from('settings').select('*').eq('id', 1).single(), num = ['quote_stock_target', 'buffer_weeks', 'media_reuse_days', 'min_interactive_percent'];
+  const def = [['paused', 'Tạm dừng mọi lịch gửi', 'chk'], ['default_language', 'Ngôn ngữ mặc định', 'sel', LG], ['voice_guide', 'Hướng dẫn giọng văn (AI đọc mỗi lần viết, nên ngắn gọn, không ghi chi tiết sức khỏe)', 'area'], ['quote_stock_target', 'Số trích dẫn soạn sẵn mục tiêu (hệ thống tự soạn thêm mỗi ngày)', 'text'], ['buffer_weeks', 'Số tuần thư duyệt sẵn mục tiêu', 'text'], ['media_reuse_days', 'Số ngày không dùng lại cùng media', 'text'], ['min_interactive_percent', 'Tỷ lệ thư tương tác tối thiểu (%)', 'text']];
   root.append(form(def, data, async d => { num.forEach(k => { d[k] = parseInt(d[k], 10); if (isNaN(d[k])) delete d[k] }); const { error } = await sb.from('settings').update(d).eq('id', 1); if (error) throw error; await setView(root); root.prepend(el('p', { class: 'msg ok' }, 'Đã lưu.')) }));
 }
-window.DVX = { over: overView, letters: lettersView, resp: respView, sd: sdView, set: setView };
+window.DVX = { batch: batchView, over: overView, letters: lettersView, resp: respView, sd: sdView, set: setView };
 })();
