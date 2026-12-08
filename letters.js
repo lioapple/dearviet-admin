@@ -7,7 +7,7 @@ const IT = { none: 'Không tương tác', multiple_choice: 'Chọn đáp án', o
 const SK = { birthday: 'Sinh nhật', holiday: 'Ngày lễ', anniversary: 'Kỷ niệm', other: 'Khác' };
 const CHK = { health: 'Không nhắc sức khỏe', grim: 'Không chia tay / đếm ngược', pressure: 'Không hối thúc', length_ok: 'Độ dài phù hợp' };
 const BAD = /ung thư|bệnh|điều trị|tạm biệt|lần cuối|đếm ngược|cancer|chemo|goodbye|farewell|last chance/i;
-const stl = document.createElement('style'); stl.textContent = '...nội dung CSS giữ nguyên...'; document.head.append(stl);.pv{font:italic 400 19px/1.7 "Cormorant Garamond",serif}.pv p{margin:0 0 .8em}.two{display:grid;grid-template-columns:1.4fr 1fr;gap:14px}@media(max-width:760px){.two{grid-template-columns:1fr}}.f label{min-width:0}.f textarea{min-height:90px}.big textarea{min-height:260px}'));
+const stl = document.createElement('style'); stl.textContent = '.pv{font:italic 400 19px/1.7 "Cormorant Garamond",serif}.pv p{margin:0 0 .8em}.two{display:grid;grid-template-columns:1.4fr 1fr;gap:14px}@media(max-width:760px){.two{grid-template-columns:1fr}}.f label{min-width:0}.f textarea{min-height:90px}.big textarea{min-height:260px}'; document.head.append(stl);
 const fmt = d => d ? new Date(d).toLocaleString('vi-VN', { dateStyle: 'medium', timeStyle: 'short' }) : '';
 const mk = (o, v) => { const s = el('select', {}, Object.entries(o).map(([k, n]) => el('option', { value: k }, n))); s.value = v; return s };
 const lab = (t, i) => el('label', {}, t, i);
