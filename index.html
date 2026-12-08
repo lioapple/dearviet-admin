@@ -34,6 +34,7 @@ main{max-width:980px;margin:0 auto;padding:22px clamp(14px,4vw,40px) 60px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
+<script src="letters.js"></script>
 </head>
 <body>
 <form class="login" id="login" hidden>
@@ -44,7 +45,7 @@ main{max-width:980px;margin:0 auto;padding:22px clamp(14px,4vw,40px) 60px}
 </form>
 <div id="app" hidden>
   <header><h1>Dear Việt · Quản trị</h1>
-    <nav id="nav"><button data-v="media" aria-pressed="true">Thư viện</button><button data-v="ctx" aria-pressed="false">Our Story</button><button data-v="scn" aria-pressed="false">Kịch bản</button><button id="out">Đăng xuất</button></nav></header>
+    <nav id="nav"><button data-v="over" aria-pressed="true">Tổng quan</button><button data-v="letters" aria-pressed="false">Soạn thư</button><button data-v="resp" aria-pressed="false">Phản hồi</button><button data-v="media" aria-pressed="false">Thư viện</button><button data-v="ctx" aria-pressed="false">Our Story</button><button data-v="scn" aria-pressed="false">Kịch bản</button><button data-v="sd" aria-pressed="false">Ngày đặc biệt</button><button data-v="set" aria-pressed="false">Cài đặt</button><button id="out">Đăng xuất</button></nav></header>
   <main id="view"></main>
 </div>
 <script>
@@ -121,7 +122,7 @@ async function mediaView(root){
     if(!rows.length)grid.replaceChildren(el('p',{class:'mute'},'Chưa có ảnh hay video nào.'));err.textContent=''}catch(e){err.textContent=e.message}}
   root.append(el('div',{class:'row'},el('button',{class:'btn pri',onclick:()=>open('photo')},'+ Tải ảnh lên'),el('button',{class:'btn pri',onclick:()=>open('yt')},'+ Thêm YouTube')),slot,err,grid);load()}
 
-const V={media:mediaView,ctx:ctxView,scn:scnView};
+const V={media:mediaView,ctx:ctxView,scn:scnView,...(window.DVX||{})};
 function go(v){document.querySelectorAll('#nav [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));V[v]($('#view'))}
 document.querySelectorAll('#nav [data-v]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
 $('#out').addEventListener('click',async()=>{await sb.auth.signOut();boot()});
@@ -133,7 +134,7 @@ async function boot(){
   if(!session){$('#login').hidden=false;$('#app').hidden=true;return}
   const {data,error:ae}=await sb.from('settings').select('id').maybeSingle();   // returns a row only for admins (RLS)
   if(!data){await sb.auth.signOut();$('#login').hidden=false;$('#app').hidden=true;$('#lmsg').textContent='Tài khoản này không có quyền quản trị'+(ae?' — '+ae.message:' — bảng settings trống hoặc tài khoản không nằm trong app_admins');return}
-  $('#login').hidden=true;$('#app').hidden=false;go('media')}
+  $('#login').hidden=true;$('#app').hidden=false;go('over')}
 boot();
 </script>
 </body>
