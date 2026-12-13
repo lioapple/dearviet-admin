@@ -23,9 +23,10 @@ const qmsg = ls => { const k = ls.info && ls.info.skipped; return 'Đã thêm ' 
 async function overView(root) {
   root.replaceChildren();
   const [all, buf, inter, notes, setg, sd] = await Promise.all([
-    sb.from('letters').select('id,kind,status,auto_send'), sb.from('v_letter_buffer').select('*').maybeSingle(), sb.from('v_interactive_30d').select('*').maybeSingle(),
+    sb.from('letters').select('id,kind,status,auto_send,title,scheduled_at'), sb.from('v_letter_buffer').select('*').maybeSingle(), sb.from('v_interactive_30d').select('*').maybeSingle(),
     sb.from('admin_notifications').select('*').is('read_at', null).order('created_at', { ascending: false }), sb.from('settings').select('paused').eq('id', 1).single(), sb.from('special_dates').select('*')]);
   const L = all.data || [], b = buf.data || { approved_ahead: 0, target_weeks: 4 }, i = inter.data || { sent_letters: 0, interactive_letters: 0 };
+  const up = L.filter(l => l.status === 'scheduled').sort((a, c) => a.scheduled_at > c.scheduled_at ? 1 : -1).slice(0, 6);
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const nx = (sd.data || []).map(s => { const d = new Date(s.event_date + 'T00:00:00'); if (s.recurring_yearly) { d.setFullYear(today.getFullYear()); if (d < today) d.setFullYear(today.getFullYear() + 1) } return { s, d } }).filter(x => x.d >= today).sort((a, c) => a.d - c.d)[0];
   const stat = (n, t) => el('div', { class: 'card' }, el('b', { style: 'font-size:24px' }, n), el('div', { class: 'mute' }, t));
@@ -35,6 +36,8 @@ async function overView(root) {
   root.append(
     el('div', { class: 'card row sp' }, el('div', {}, el('b', {}, 'Tạm dừng mọi lịch gửi'), el('div', { class: 'mute' }, 'Khi bật, không thư nào được gửi.')), el('label', { class: 'row' }, pause, ps)),
     el('div', { class: 'card row sp' }, el('div', {}, el('b', {}, 'Bản nháp tự tạo mỗi tuần'), el('div', { class: 'mute', id: 'wkmsg' }, 'Hệ thống tự tạo 3 bản thư tuần và, theo kỳ, 3 bản thư dịp đặc biệt để anh chọn. Bấm để chạy thử ngay.')), el('button', { class: 'btn', onclick: async e => { const m = document.getElementById('wkmsg'); e.target.disabled = true; m.textContent = 'Đang tạo, có thể mất 1–2 phút…'; const out = []; try { for (const k of ['letter', 'special']) { const { data, error } = await sb.functions.invoke('generate-letter', { body: { kind: k, refill: true } }); if (error || (data && data.error)) throw new Error(await fnErr(error, data)); out.push((k === 'letter' ? 'Thư tuần: ' : 'Dịp đặc biệt: ') + (data.skipped ? 'bỏ qua (' + data.reason + ')' : 'đã tạo ' + data.letters.length + ' bản')) } m.textContent = out.join(' · ') } catch (er) { m.textContent = (out.join(' · ') + ' ' + er.message).trim() } e.target.disabled = false } }, 'Tạo bản nháp tuần này')),
+    el('div', { class: 'card' }, el('div', { class: 'row sp' }, el('b', {}, 'Lịch gửi sắp tới'), el('button', { class: 'btn', onclick: async e => { e.target.disabled = true; try { const { data, error } = await sb.functions.invoke('send-due', { body: { action: 'plan' } }); if (error || (data && data.error)) throw new Error(await fnErr(error, data)); overView(root) } catch (er) { alert(er.message); e.target.disabled = false } } }, 'Lên lịch tuần này')),
+      ...(up.length ? up.map(l => el('div', { class: 'mute' }, fmt(l.scheduled_at) + ' · ' + KD[l.kind] + ' · ' + l.title)) : [el('div', { class: 'mute' }, 'Chưa có thư nào được lên lịch. Hệ thống tự lên lịch mỗi 30 phút, hoặc bấm nút bên phải.')])),
     el('div', { class: 'grid' },
       stat(L.filter(l => l.status === 'draft' && !l.auto_send).length, 'bản nháp chờ duyệt'), stat(L.filter(l => l.status === 'held').length, 'thư bị giữ lại'), stat(L.filter(l => l.kind === 'quote' && l.status === 'draft' && l.auto_send).length, 'trích dẫn soạn sẵn'),
       stat(b.approved_ahead + '/' + b.target_weeks, 'thư tuần đã duyệt sẵn / mục tiêu (tuần)'), stat(L.filter(l => l.status === 'sent').length, 'thư đã gửi'),
@@ -162,7 +165,7 @@ async function edit(root, id) {
     el('div', { class: 'row sp' }, btn('← Danh sách', '', () => lettersView(root)), el('div', {}, bd(KD[L.kind]), bd(ST[L.status], L.status === 'held' ? 'bad' : L.status === 'sent' ? 'ok' : ''), L.auto_send ? bd('tự gửi nếu qua kiểm tra') : '')),
     L.hold_reason ? el('p', { class: 'msg' }, 'Đang bị giữ: ' + L.hold_reason) : '', lock ? el('p', { class: 'mute' }, 'Thư đã gửi, nội dung được khóa.') : '',
     L.kind === 'quote' ? el('p', { class: 'mute' }, 'Tác giả: ' + (L.quote_author || '—') + ' · Chủ đề: ' + (L.quote_theme || '—') + ' · ', ...(/https?:\/\/\S+/.test(L.quote_source || '') ? [el('a', { href: L.quote_source.match(/https?:\/\/\S+/)[0], target: '_blank', rel: 'noopener' }, 'Xem nguồn')] : [])) : '',
-    el('div', { class: 'two' }, el('div', { class: 'card' }, el('div', { class: 'f big' }, lab('Tiêu đề', t), lab('Chủ đề email', s), lab('Nội dung', c), L.kind === 'quote' ? lab('Bản dịch', tr) : '', lab('Chương', ch), lab('Ngôn ngữ', lg), lab('Kiểu tương tác', it), lab('Câu hỏi', iq), lab('Các lựa chọn (mỗi dòng một mục)', io), lab('Ngày giờ gửi (để trống = hệ thống chọn ngẫu nhiên)', sc), lab('Media đính kèm', ms)), el('div', { class: 'row' }, ...acts), msg),
+    el('div', { class: 'two' }, el('div', { class: 'card' }, el('div', { class: 'f big' }, lab('Tiêu đề', t), lab('Chủ đề email', s), lab('Nội dung', c), L.kind === 'quote' ? lab('Bản dịch', tr) : '', lab('Chương', ch), lab('Ngôn ngữ', lg), lab('Kiểu tương tác', it), lab('Câu hỏi', iq), lab('Các lựa chọn (mỗi dòng một mục)', io), lab('Ngày giờ gửi (để trống = hệ thống chọn ngẫu nhiên)', sc), lab('Media đính kèm', ms)), el('div', { class: 'row' }, ...acts, btn('Gửi thử cho tôi', '', () => run(async () => { const { data, error } = await sb.functions.invoke('send-due', { body: { action: 'test', letter_id: id } }); if (error || (data && data.error)) throw new Error(await fnErr(error, data)) }, 'Đã gửi thử tới Gmail của anh (bản đã lưu).'))), msg),
       el('div', {}, pv, chk.main_message ? el('div', { class: 'card' }, el('b', {}, 'Thông điệp chính'), el('p', {}, chk.main_message), el('div', { class: 'mute' }, 'Chủ đề: ' + (chk.theme || ''))) : '', el('div', { class: 'card' }, el('b', {}, 'Context used'), el('div', {}, ...(used.length ? used.map(u => bd(u)) : [el('span', { class: 'mute' }, 'AI không ghi nhận mục ngữ cảnh nào.')]))),
         el('div', { class: 'card' }, el('b', {}, 'Kiểm tra an toàn'), ...Object.keys(CHK).map(k => { const good = k === 'length_ok' ? chk[k] !== false : !chk[k]; return el('div', { class: 'mute', style: 'color:var(--' + (good ? 'ok' : 'bad') + ')' }, (good ? '✓ ' : '✗ ') + CHK[k]) })))));
 }
@@ -181,10 +184,19 @@ async function respView(root) {
 const sdView = r => crud(r, 'special_dates', [['name', 'Tên dịp', 'text'], ['event_date', 'Ngày', 'date'], ['kind', 'Loại', 'sel', SK], ['recurring_yearly', 'Lặp hằng năm', 'chk'], ['note', 'Ghi chú cho AI: ý nghĩa của dịp, điều anh muốn nói (không ghi chi tiết sức khỏe)', 'area']], 'event_date',
   x => [el('b', {}, x.name), el('div', { class: 'mute' }, SK[x.kind] + ' · ' + x.event_date + (x.recurring_yearly ? ' · lặp hằng năm' : '')), el('p', {}, x.note)]);
 
+function backupCard() {
+  const b = el('button', { class: 'btn', onclick: async e => { e.target.disabled = true;
+    const [x, y] = await Promise.all([sb.from('letters').select('*').order('created_at'), sb.from('responses').select('*').order('created_at')]);
+    if (x.error || y.error) alert((x.error || y.error).message);
+    else { const url = URL.createObjectURL(new Blob([JSON.stringify({ exported_at: new Date().toISOString(), letters: x.data, responses: y.data }, null, 2)], { type: 'application/json' })), a = el('a', { href: url, download: 'dear-viet-backup-' + new Date().toISOString().slice(0, 10) + '.json' }); document.body.append(a); a.click(); a.remove(); URL.revokeObjectURL(url) }
+    e.target.disabled = false } }, 'Xuất toàn bộ thư và câu trả lời (JSON)');
+  return el('div', { class: 'card row sp' }, el('div', {}, el('b', {}, 'Sao lưu'), el('div', { class: 'mute' }, 'Tải về một file chứa mọi thư và câu trả lời. Nên làm mỗi tháng.')), b);
+}
+
 async function setView(root) {
   root.replaceChildren(); const { data } = await sb.from('settings').select('*').eq('id', 1).single(), num = ['quote_stock_target', 'buffer_weeks', 'media_reuse_days', 'min_interactive_percent'];
-  const def = [['paused', 'Tạm dừng mọi lịch gửi', 'chk'], ['default_language', 'Ngôn ngữ mặc định', 'sel', LG], ['voice_guide', 'Hướng dẫn giọng văn (AI đọc mỗi lần viết, nên ngắn gọn, không ghi chi tiết sức khỏe)', 'area'], ['quote_stock_target', 'Số trích dẫn mục tiêu (chỉ dùng nếu bật lịch tự tìm bằng AI)', 'text'], ['buffer_weeks', 'Số tuần thư duyệt sẵn mục tiêu', 'text'], ['media_reuse_days', 'Số ngày không dùng lại cùng media', 'text'], ['min_interactive_percent', 'Tỷ lệ thư tương tác tối thiểu (%)', 'text']];
-  root.append(form(def, data, async d => { num.forEach(k => { d[k] = parseInt(d[k], 10); if (isNaN(d[k])) delete d[k] }); const { error } = await sb.from('settings').update(d).eq('id', 1); if (error) throw error; await setView(root); root.prepend(el('p', { class: 'msg ok' }, 'Đã lưu.')) }));
+  const def = [['paused', 'Tạm dừng mọi lịch gửi', 'chk'], ['default_language', 'Ngôn ngữ mặc định', 'sel', LG], ['voice_guide', 'Hướng dẫn giọng văn (AI đọc mỗi lần viết, nên ngắn gọn, không ghi chi tiết sức khỏe)', 'area'], ['quote_stock_target', 'Số trích dẫn mục tiêu (chỉ dùng nếu bật lịch tự tìm bằng AI)', 'text'], ['send_window_start', 'Giờ bắt đầu gửi (HH:MM, giờ Việt Nam)', 'text'], ['send_window_end', 'Giờ kết thúc gửi (HH:MM)', 'text'], ['buffer_weeks', 'Số tuần thư duyệt sẵn mục tiêu', 'text'], ['media_reuse_days', 'Số ngày không dùng lại cùng media', 'text'], ['min_interactive_percent', 'Tỷ lệ thư tương tác tối thiểu (%)', 'text']];
+  root.append(backupCard(), form(def, data, async d => { num.forEach(k => { d[k] = parseInt(d[k], 10); if (isNaN(d[k])) delete d[k] }); const { error } = await sb.from('settings').update(d).eq('id', 1); if (error) throw error; await setView(root); root.prepend(el('p', { class: 'msg ok' }, 'Đã lưu.')) }));
 }
 async function hubView(root) {
   root.replaceChildren();
