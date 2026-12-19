@@ -7,7 +7,7 @@ const IT = { none: 'Không tương tác', multiple_choice: 'Chọn đáp án', o
 const SK = { birthday: 'Sinh nhật', holiday: 'Ngày lễ', anniversary: 'Kỷ niệm', other: 'Khác' };
 const CHK = { health: 'Không nhắc sức khỏe', grim: 'Không chia tay / đếm ngược', pressure: 'Không hối thúc', length_ok: 'Độ dài phù hợp', accents_ok: 'Có đủ dấu tiếng Việt', language_ok: 'Đúng ngôn ngữ đã chọn' };
 const BAD = /ung thư|bệnh|điều trị|tạm biệt|lần cuối|đếm ngược|cancer|chemo|goodbye|farewell|last chance/i;
-const stl = document.createElement('style'); stl.textContent = '.lrow{display:grid;grid-template-columns:auto auto 1fr auto;gap:10px;align-items:center;padding:9px 12px;border:1px solid var(--line);background:var(--paper);margin-bottom:5px;cursor:pointer}.lrow:hover{border-color:var(--gold)}.lt{min-width:0}.lt b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lt span{display:block;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.btn[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}.tile{cursor:pointer;transition:border-color .2s,transform .2s}.tile:hover,.tile:focus-visible{border-color:var(--gold);transform:translateY(-2px);outline:0}.qrow{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:8px;margin-bottom:8px}.qrow>*{min-width:0;background:var(--bg);border:1px solid var(--line);padding:8px 10px;color:var(--ink);font:inherit}@media(max-width:760px){.qrow{grid-template-columns:1fr;padding-bottom:8px;border-bottom:1px dashed var(--line)}}.bg{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px}.bg .card{margin:0}.bg p{margin:.4em 0;font:italic 400 17px/1.55 "Cormorant Garamond",serif}.pv{font:italic 400 19px/1.7 "Cormorant Garamond",serif}.pv p{margin:0 0 .8em}.two{display:grid;grid-template-columns:1.4fr 1fr;gap:14px}@media(max-width:760px){.two{grid-template-columns:1fr}}.f label{min-width:0}.f textarea{min-height:90px}.big textarea{min-height:260px}'; document.head.append(stl);
+const stl = document.createElement('style'); /* component styles live in index.html */
 const fmt = d => d ? new Date(d).toLocaleString('vi-VN', { dateStyle: 'medium', timeStyle: 'short' }) : '';
 const mk = (o, v) => { const s = el('select', {}, Object.entries(o).map(([k, n]) => el('option', { value: k }, n))); s.value = v; return s };
 const lab = (t, i) => el('label', {}, t, i);
@@ -30,7 +30,7 @@ async function overView(root) {
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const nx = (sd.data || []).map(s => { const d = new Date(s.event_date + 'T00:00:00'); if (s.recurring_yearly) { d.setFullYear(today.getFullYear()); if (d < today) d.setFullYear(today.getFullYear() + 1) } return { s, d } }).filter(x => x.d >= today).sort((a, c) => a.d - c.d)[0];
   const stat = (n, t, to) => { const open = () => { if (to.seg) window._seg = to.seg; if (to.hub) window._hub = to.hub; go(to.view) };
-    return el('div', { class: 'card tile', role: 'link', tabindex: '0', onclick: open, onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open() } } }, el('b', { style: 'font-size:24px' }, n), el('div', { class: 'mute' }, t + ' →')) };
+    return el('div', { class: 'card tile', role: 'link', tabindex: '0', onclick: open, onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open() } } }, el('b', { class: 'num' }, n), el('div', { class: 'mute' }, t + ' →')) };
   const pause = el('input', { type: 'checkbox' }); pause.checked = !!(setg.data && setg.data.paused);
   const ps = el('b', {}, pause.checked ? 'ĐANG TẠM DỪNG' : 'Đang gửi theo lịch');
   pause.addEventListener('change', async () => { const { error } = await sb.from('settings').update({ paused: pause.checked }).eq('id', 1); if (error) { alert(error.message); pause.checked = !pause.checked } ps.textContent = pause.checked ? 'ĐANG TẠM DỪNG' : 'Đang gửi theo lịch' });
@@ -53,7 +53,7 @@ async function overView(root) {
 
 async function lettersView(root) {
   root.replaceChildren();
-  const msg = el('p', { class: 'msg' }), tabs = el('div', { class: 'row' }), tools = el('div', { class: 'row' }), box = el('div'), more = el('div'), stockBar = el('div', { class: 'card row sp' });
+  const msg = el('p', { class: 'msg' }), tabs = el('div', { class: 'row seg' }), tools = el('div', { class: 'row' }), box = el('div'), more = el('div'), stockBar = el('div', { class: 'card row sp' });
   const SEG = { quotes: ['1. Trích dẫn sẵn', l => l.kind === 'quote' && l.status === 'draft' && l.auto_send], held: ['2. Bị giữ / lỗi', l => ['held', 'failed'].includes(l.status)], review: ['3. Cần duyệt', l => l.status === 'draft' && !l.auto_send], queue: ['4. Đã duyệt / lịch', l => ['approved', 'scheduled', 'sending'].includes(l.status)], sent: ['5. Đã gửi', l => l.status === 'sent'], archived: ['6. Lưu trữ', l => l.status === 'archived'] };
   let seg = window._seg || 'review', q = '', kf = '', limit = 30, all = [], target = 8; const sel = new Set(); if (!SEG[seg]) seg = 'review'; window._seg = null;
   const kind = mk(KD, 'letter'), lang = mk(LG, 'vi'), sd = mk({ '': '(không chọn)' }, '');

@@ -5,32 +5,71 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <title>Dear Việt · Quản trị</title>
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500&family=Cormorant+Garamond:ital,wght@1,500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Cormorant+Garamond:ital,wght@1,500;1,600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#EEEBE5;--paper:#FBFAF7;--ink:#1A2330;--mute:#6B7480;--line:#DAD6CC;--gold:#B8913F;--bad:#A8324A;--ok:#3F7A6C}
-@media(prefers-color-scheme:dark){:root{--bg:#0D141B;--paper:#18232D;--ink:#ECE8DF;--mute:#8E9AA5;--line:#2A3743;--gold:#D4AF66;--bad:#E0889F;--ok:#7CC4B1;color-scheme:dark}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.55 "Be Vietnam Pro",system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-h1{font:italic 500 28px "Cormorant Garamond",serif;margin:0}
-header{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center;padding:16px clamp(14px,4vw,40px);border-bottom:1px solid var(--line)}
-nav{display:flex;gap:6px;flex-wrap:wrap}
+:root{--bg:#F6F4F0;--surface:#fff;--paper:#fff;--ink:#1A2330;--mute:#6B7480;--line:#E4E0D8;--hover:#EFEBE4;--gold:#B8913F;--bad:#A8324A;--ok:#3F7A6C;--shadow:0 1px 2px rgba(20,30,40,.04),0 10px 28px -18px rgba(20,30,40,.22)}
+@media(prefers-color-scheme:dark){:root{--bg:#0E151C;--surface:#16202A;--paper:#16202A;--ink:#ECE8DF;--mute:#8E9AA5;--line:#243240;--hover:#1B2733;--gold:#D4AF66;--bad:#E0889F;--ok:#7CC4B1;--shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px -18px rgba(0,0,0,.6);color-scheme:dark}}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.6 "Be Vietnam Pro",system-ui,sans-serif}
+h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-weight:500;margin:0}
+h3{font-size:22px;margin:0 0 8px}
 button,select,input,textarea{font:inherit;color:inherit}
-nav button,.btn{border:1px solid var(--line);background:var(--paper);padding:7px 14px;border-radius:999px;cursor:pointer;font-size:13px}
-nav button[aria-pressed=true],.btn.pri{background:var(--ink);color:var(--paper);border-color:var(--ink)}
-.btn.bad{color:var(--bad)}
-main{max-width:980px;margin:0 auto;padding:22px clamp(14px,4vw,40px) 60px}
-.card{background:var(--paper);border:1px solid var(--line);padding:16px;margin-bottom:12px}
-.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:10px 0}
-.f label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mute)}
-.f label.chk{flex-direction:row;align-items:center;gap:8px}
-.f input[type=text],.f input[type=date],.f select,.f textarea,.f input[type=file],.login input{background:var(--bg);border:1px solid var(--line);padding:8px 10px;color:var(--ink)}
-.f textarea{grid-column:1/-1;resize:vertical}.f label:has(textarea){grid-column:1/-1}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sp{justify-content:space-between}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
-.grid img{width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--line);display:block}
-.tag{display:inline-block;font-size:11.5px;padding:1px 8px;border:1px solid var(--line);border-radius:999px;margin:2px 3px 2px 0;color:var(--mute)}
-.mute{color:var(--mute);font-size:13px}.msg{color:var(--bad);min-height:1.4em;font-size:13px}.msg.ok{color:var(--ok)}
-.login{max-width:340px;margin:12vh auto;display:flex;flex-direction:column;gap:10px;padding:0 16px}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 [hidden]{display:none!important}
+/* shell */
+.shell{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;height:100vh;padding:30px 18px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:30px}
+.brand{font:italic 600 30px/1 "Cormorant Garamond",serif;padding:0 10px}.brand small{display:block;margin-top:8px;font:500 10.5px "Be Vietnam Pro",sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
+#nav{display:flex;flex-direction:column;gap:4px}
+#nav button{display:flex;align-items:center;gap:12px;border:0;background:none;padding:11px 12px;border-radius:12px;color:var(--mute);cursor:pointer;font-size:14px;font-weight:500;text-align:left;transition:background .2s,color .2s}
+#nav button:hover{background:var(--hover);color:var(--ink)}
+#nav button[aria-pressed=true]{background:var(--ink);color:var(--surface)}
+.main{padding:44px clamp(18px,4vw,56px) 80px;max-width:1040px;width:100%}
+.ph{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:30px}
+.ph h2{font-size:clamp(34px,5vw,48px);line-height:1.05}.ph p{margin:6px 0 0;color:var(--mute);font-size:14px}
+#view.in{animation:vin .4s cubic-bezier(.2,.7,.2,1) both}@keyframes vin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* components */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin-bottom:14px;box-shadow:var(--shadow)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.sp{justify-content:space-between}
+.mute{color:var(--mute);font-size:13px}.msg{color:var(--bad);min-height:1.4em;font-size:13px}.msg.ok{color:var(--ok)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--surface);padding:8px 16px;border-radius:999px;cursor:pointer;font-size:13px;font-weight:500;transition:background .2s,border-color .2s,transform .15s}
+.btn:hover{border-color:var(--gold);transform:translateY(-1px)}.btn:disabled{opacity:.45;cursor:default;transform:none}
+.btn.pri,.btn[aria-pressed=true]{background:var(--ink);color:var(--surface);border-color:var(--ink)}.btn.bad{color:var(--bad)}
+.tag{display:inline-block;font-size:11.5px;font-weight:500;padding:2px 10px;border:1px solid var(--line);border-radius:999px;margin:2px 4px 2px 0;color:var(--mute);background:transparent}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:12px 0}
+.f label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:500;color:var(--mute);min-width:0}.f label.chk{flex-direction:row;align-items:center;gap:8px}
+input[type=text],input[type=date],input[type=email],input[type=password],input[type=file],select,textarea{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--ink);width:100%;transition:border-color .2s,box-shadow .2s}
+input[type=text]:focus,input[type=date]:focus,select:focus,textarea:focus,input[type=email]:focus,input[type=password]:focus{outline:0;border-color:var(--gold);box-shadow:0 0 0 3px rgba(184,145,63,.18)}
+.f textarea{min-height:90px;resize:vertical}.f label:has(textarea){grid-column:1/-1}.big textarea{min-height:260px}
+details.card summary{cursor:pointer;font-weight:500}
+/* overview */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-bottom:14px}.grid .card{margin:0}
+.tile{cursor:pointer;transition:border-color .2s,transform .2s}.tile:hover,.tile:focus-visible{border-color:var(--gold);transform:translateY(-2px);outline:0}
+.num{font:italic 500 40px/1.05 "Cormorant Garamond",serif;display:block;margin-bottom:6px;overflow-wrap:anywhere}
+.grid img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:var(--hover);display:block;margin-bottom:10px}
+/* letters */
+.seg{flex-wrap:nowrap;overflow-x:auto;gap:6px;padding-bottom:6px;margin-bottom:10px;scrollbar-width:none}.seg::-webkit-scrollbar{display:none}.seg .btn{white-space:nowrap}
+.lrow{display:grid;grid-template-columns:auto auto 1fr auto;gap:12px;align-items:center;padding:12px 16px;border:1px solid var(--line);background:var(--surface);border-radius:14px;margin-bottom:8px;cursor:pointer;transition:border-color .2s,transform .2s}.lrow:hover{border-color:var(--gold);transform:translateY(-1px)}
+.lt{min-width:0}.lt b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lt span{display:block;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.two{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}.two>div>.card:last-child{margin-bottom:0}
+.pv{font:italic 400 19px/1.7 "Cormorant Garamond",serif}.pv p{margin:0 0 .8em}
+.draft{font:400 22px/1.55 "Charm","Noto Serif SC","Noto Serif JP",serif;border-left:2px solid var(--gold);padding-left:16px;margin:12px 0}
+.bg{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px}.bg .card{margin:0}.bg p{margin:.4em 0;font:italic 400 17px/1.6 "Cormorant Garamond",serif}
+.qrow{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:8px;margin-bottom:8px}.qrow>*{min-width:0}
+.resp{border-top:1px solid var(--line);padding:12px 0}.resp:first-child{border-top:0}.pill{font-size:12.5px;color:var(--mute)}
+/* login */
+.login{max-width:360px;margin:14vh auto;padding:0 18px;display:flex;flex-direction:column;gap:12px}.login h1{font-size:44px;line-height:1.05;margin-bottom:10px}
+/* mobile */
+@media(max-width:860px){
+ .shell{grid-template-columns:1fr}
+ .side{position:fixed;inset:auto 0 0 0;height:auto;z-index:20;padding:6px 8px calc(6px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--line);background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+ .brand{display:none}#nav{flex-direction:row;gap:2px;width:100%}
+ #nav button{flex:1;flex-direction:column;gap:3px;padding:8px 4px;font-size:11px;border-radius:12px;text-align:center}
+ .main{padding:calc(22px + env(safe-area-inset-top)) 16px 110px}.ph h2{font-size:36px}
+ .two{grid-template-columns:1fr}.qrow{grid-template-columns:1fr;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+ .lrow{grid-template-columns:auto 1fr auto}.lrow>span:nth-child(2){display:none}
+}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
@@ -38,15 +77,27 @@ main{max-width:980px;margin:0 auto;padding:22px clamp(14px,4vw,40px) 60px}
 </head>
 <body>
 <form class="login" id="login" hidden>
-  <h1>Dear Việt · Quản trị</h1>
+  <h1>Dear Việt</h1><p class="mute" style="margin:0 0 6px">Đăng nhập để quản trị</p>
   <input id="em" type="email" placeholder="Email" autocomplete="username" required>
   <input id="pw" type="password" placeholder="Mật khẩu" autocomplete="current-password" required>
   <button class="btn pri">Đăng nhập</button><p class="msg" id="lmsg"></p>
 </form>
 <div id="app" hidden>
-  <header><h1>Dear Việt · Quản trị</h1>
-    <nav id="nav"><button data-v="over" aria-pressed="true">Tổng quan</button><button data-v="letters" aria-pressed="false">1. Soạn thư</button><button data-v="resp" aria-pressed="false">2. Phản hồi</button><button data-v="hub" aria-pressed="false">Cài đặt</button><button id="out">Đăng xuất</button></nav></header>
-  <main id="view"></main>
+ <div class="shell">
+  <aside class="side">
+   <div class="brand">Dear Việt<small>Quản trị</small></div>
+   <nav id="nav" aria-label="Điều hướng">
+    <button data-v="over" aria-pressed="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>Tổng quan</span></button>
+    <button data-v="letters" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 6 9-6"/></svg><span>Soạn thư</span></button>
+    <button data-v="resp" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Phản hồi</span></button>
+    <button data-v="hub" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Cài đặt</span></button>
+   </nav>
+  </aside>
+  <div class="main">
+   <div class="ph"><div><h2 id="title">Tổng quan</h2><p id="sub"></p></div><button class="btn" id="out">Đăng xuất</button></div>
+   <main id="view"></main>
+  </div>
+ </div>
 </div>
 <script>
 const sb=supabase.createClient(DV.url,DV.key),$=s=>document.querySelector(s);
@@ -123,7 +174,8 @@ async function mediaView(root){
   root.append(el('div',{class:'row'},el('button',{class:'btn pri',onclick:()=>open('photo')},'+ Tải ảnh lên'),el('button',{class:'btn pri',onclick:()=>open('yt')},'+ Thêm YouTube')),slot,err,grid);load()}
 
 const V={media:mediaView,ctx:ctxView,scn:scnView,...(window.DVX||{})};
-function go(v){document.querySelectorAll('#nav [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));V[v]($('#view'))}
+const TITLES={over:['Tổng quan','Những việc cần làm hôm nay'],letters:['Soạn thư','Viết, chọn và duyệt thư'],resp:['Phản hồi','Những điều Việt đã viết lại'],hub:['Cài đặt','Câu chuyện, ngày đặc biệt, thư viện và hệ thống']};
+function go(v){document.querySelectorAll('#nav [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));const t=TITLES[v];if(t){$('#title').textContent=t[0];$('#sub').textContent=t[1]}const m=$('#view');m.classList.remove('in');void m.offsetWidth;m.classList.add('in');window.scrollTo(0,0);V[v]($('#view'))}
 document.querySelectorAll('#nav [data-v]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
 $('#out').addEventListener('click',async()=>{await sb.auth.signOut();boot()});
 $('#login').addEventListener('submit',async e=>{e.preventDefault();$('#lmsg').textContent='';
