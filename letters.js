@@ -225,6 +225,7 @@ async function songsView(root){
   if(songs.error){root.replaceChildren(el('p',{class:'msg'},songs.error.message));return}
   const S = songs.data||[], Y = yts.data||[];
   const already = new Set(S.map(s=>s.url));
+  const migCount = Y.filter(y=>!already.has(y.url)).length;
   const migBtn = el('button',{class:'btn pri',onclick:async e=>{
     e.disabled=true;
     const toMigrate = Y.filter(y=>!already.has(y.url));
@@ -232,15 +233,13 @@ async function songsView(root){
     const rows = toMigrate.map(y=>({url:y.url,title:y.title||'YouTube video',artist:y.notes||null,added_by:'admin',added_at:y.created_at,year:2027}));
     const {error} = await sb.from('songs').insert(rows);
     if(error){alert(error.message);e.disabled=false;return}
-    // Xóa youtube đã migrate khỏi media (tùy chọn: để lại để tham khảo)
-    // await sb.from('media').delete().in('id',toMigrate.map(y=>y.id));
     e.disabled=false;
     root.replaceChildren(el('p',{class:'msg ok'},`Đã chuyển ${rows.length} bài YouTube từ Thư viện ảnh sang Album nhạc.`));
     setTimeout(()=>songsView(root),800);
-  }},`Chuyển YouTube từ Thư viện ảnh (${toMigrate.length||Y.filter(y=>!already.has(y.url)).length})`);
+  }},`Chuyển YouTube từ Thư viện ảnh (${migCount})`);
   const draw = ()=>{
-    const migCount = Y.filter(y=>!already.has(y.url)).length;
-    migBtn.textContent = `Chuyển YouTube từ Thư viện ảnh (${migCount})`;
+    const currentMigCount = Y.filter(y=>!already.has(y.url)).length;
+    migBtn.textContent = `Chuyển YouTube từ Thư viện ảnh (${currentMigCount})`;
     root.replaceChildren(
       el('div',{class:'row sp'},
         el('button',{class:'btn pri',onclick:()=>openSong(null)},'+ Thêm bài mới'),
