@@ -262,8 +262,8 @@ async function songsView(root){
     );
   };
   function openSong(row){
-    const def=[['url','Link nhạc','text'],['title','Tên bài','text'],['artist','Ca sĩ','text'],['added_by','Thêm bởi','sel',{'admin':'Anh','viet':'Việt'}]];
-    const init = row?{url:row.url,title:row.title,artist:row.artist||'',added_by:row.added_by||'admin'}:null;
+    const def=[['url','Link nhạc','text'],['added_by','Thêm bởi','sel',{'admin':'Anh','viet':'Việt'}]];
+    const init = row?{url:row.url,added_by:row.added_by||'admin'}:{added_by:'admin'};
     const f=form(def,init,async d=>{
       if(row){const {error}=await sb.from('songs').update(d).eq('id',row.id);if(error){throw error}}
       else{const {error}=await sb.from('songs').insert(d);if(error){throw error}}
