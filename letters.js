@@ -211,12 +211,68 @@ async function setView(root) {
 }
 async function hubView(root) {
   root.replaceChildren();
-  const sub = { gen: ['Chung', r => setView(r)], story: ['Our Story', r => V.ctx(r)], scn: ['Kịch bản', r => V.scn(r)], sd: ['Ngày đặc biệt', r => sdView(r)], media: ['Thư viện ảnh / video', r => V.media(r)], songs: ['Album nhạc', r => songsView(r)] };
+  const sub = { gen: ['Chung', r => setView(r)], story: ['Our Story', r => V.ctx(r)], scn: ['Kịch bản', r => V.scn(r)], sd: ['Ngày đặc biệt', r => sdView(r)], media: ['Thư viện ảnh', r => V.media(r)], songs: ['Album nhạc', r => songsView(r)] };
   const bar = el('div', { class: 'row', style: 'margin-bottom:14px' }), pane = el('div');
   const show = k => { window._hub = k; bar.replaceChildren(...Object.entries(sub).map(([x, [n]]) => el('button', { class: 'btn', 'aria-pressed': String(x === k), onclick: () => show(x) }, n))); pane.replaceChildren(); sub[k][1](pane) };
   root.append(bar, pane); show(sub[window._hub] ? window._hub : 'gen');
 }
-const songsView=r=>crud(r,'songs',[['url','Link nhạc','text'],['title','Tên bài','text'],['artist','Ca sĩ','text'],['added_by','Thêm bởi','sel',{'admin':'Anh','viet':'Việt'}]],'added_at',x=>[el('b',{},x.title),el('div',{class:'mute'},[x.url,x.added_by].join(' · '))]);
+async function songsView(root){
+  root.replaceChildren(el('p',{class:'mute'},'Đang tải…'));
+  const [songs, yts] = await Promise.all([
+    sb.from('songs').select('*').order('added_at',{ascending:false}),
+    sb.from('media').select('*').eq('media_type','youtube').order('created_at',{ascending:false})
+  ]);
+  if(songs.error){root.replaceChildren(el('p',{class:'msg'},songs.error.message));return}
+  const S = songs.data||[], Y = yts.data||[];
+  const already = new Set(S.map(s=>s.url));
+  const migBtn = el('button',{class:'btn pri',onclick:async e=>{
+    e.disabled=true;
+    const toMigrate = Y.filter(y=>!already.has(y.url));
+    if(!toMigrate.length){e.disabled=false;root.replaceChildren(el('p',{class:'msg ok'},'Không có YouTube mới nào để chuyển.'));setTimeout(()=>songsView(root),800);return}
+    const rows = toMigrate.map(y=>({url:y.url,title:y.title||'YouTube video',artist:y.notes||null,added_by:'admin',added_at:y.created_at,year:2027}));
+    const {error} = await sb.from('songs').insert(rows);
+    if(error){alert(error.message);e.disabled=false;return}
+    // Xóa youtube đã migrate khỏi media (tùy chọn: để lại để tham khảo)
+    // await sb.from('media').delete().in('id',toMigrate.map(y=>y.id));
+    e.disabled=false;
+    root.replaceChildren(el('p',{class:'msg ok'},`Đã chuyển ${rows.length} bài YouTube từ Thư viện ảnh sang Album nhạc.`));
+    setTimeout(()=>songsView(root),800);
+  }},`Chuyển YouTube từ Thư viện ảnh (${toMigrate.length||Y.filter(y=>!already.has(y.url)).length})`);
+  const draw = ()=>{
+    const migCount = Y.filter(y=>!already.has(y.url)).length;
+    migBtn.textContent = `Chuyển YouTube từ Thư viện ảnh (${migCount})`;
+    root.replaceChildren(
+      el('div',{class:'row sp'},
+        el('button',{class:'btn pri',onclick:()=>openSong(null)},'+ Thêm bài mới'),
+        migBtn
+      ),
+      el('div',{class:'mute'},Y.length?`Có ${Y.length} bài YouTube trong Thư viện ảnh, ${migCount} bài chưa chuyển.`:''),
+      el('div',{class:'grid'},...S.map(s=>el('div',{class:'card'},
+        el('div',{class:'row sp'},
+          el('div',{},
+            el('b',{},s.title),
+            el('div',{class:'mute'},[s.url,s.added_by==='viet'?'Việt':'Anh'].join(' · '))
+          ),
+          el('div',{class:'row'},
+            el('button',{class:'btn',onclick:()=>openSong(s)},'Sửa'),
+            el('button',{class:'btn bad',onclick:async()=>{if(confirm('Xóa bài này?')){const {error}=await sb.from('songs').delete().eq('id',s.id);if(error){alert(error.message);return}songsView(root)}},'Xóa')
+          )
+        )
+      )))||el('p',{class:'mute'},'Chưa có bài nhạc nào.')
+    );
+  };
+  function openSong(row){
+    const def=[['url','Link nhạc','text'],['title','Tên bài','text'],['artist','Ca sĩ','text'],['added_by','Thêm bởi','sel',{'admin':'Anh','viet':'Việt'}]];
+    const init = row?{url:row.url,title:row.title,artist:row.artist||'',added_by:row.added_by||'admin'}:null;
+    const f=form(def,init,async d=>{
+      if(row){const {error}=await sb.from('songs').update(d).eq('id',row.id);if(error){throw error}}
+      else{const {error}=await sb.from('songs').insert(d);if(error){throw error}}
+      songsView(root);
+    },()=>songsView(root));
+    root.replaceChildren(f);
+  }
+  draw();
+}
 
 window.DVX = { hub: hubView, batch: batchView, over: overView, letters: lettersView, resp: respView, sd: sdView, set: setView, songs: songsView };
 })();

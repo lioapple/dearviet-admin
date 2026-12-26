@@ -162,7 +162,7 @@ async function mediaView(root){
         const {error}=await (row?sb.from('media').update(rec).eq('id',row.id):sb.from('media').insert({media_type:'youtube',...rec}));if(error)throw error}
       done()},()=>slot.replaceChildren(),kind==='photo'&&!row?[el('label',{},'Ảnh (JPG, PNG, WebP)',file)]:[]))};
   async function load(){try{
-    const rows=await list('media','created_at'),paths=rows.filter(r=>r.storage_path).map(r=>r.storage_path),urls={};
+    const rows=(await list('media','created_at')).filter(r=>r.media_type==='photo'),paths=rows.filter(r=>r.storage_path).map(r=>r.storage_path),urls={};
     if(paths.length){const {data}=await sb.storage.from('media').createSignedUrls(paths,3600);(data||[]).forEach(x=>urls[x.path]=x.signedUrl)}
     grid.replaceChildren(...rows.map(r=>el('div',{class:'card'},
       el('img',{src:r.media_type==='photo'?(urls[r.storage_path]||''):r.thumbnail_url,alt:r.title,loading:'lazy'}),
@@ -171,7 +171,7 @@ async function mediaView(root){
       el('div',{class:'row'},el('button',{class:'btn',onclick:()=>{open(r.media_type==='photo'?'photo':'yt',r);slot.scrollIntoView({behavior:'smooth'})}},'Sửa'),
         el('button',{class:'btn bad',onclick:async()=>{if(await confirmDel('media',r.id,r.title)){if(r.storage_path)await sb.storage.from('media').remove([r.storage_path]);load()}}},'Xóa')))));
     if(!rows.length)grid.replaceChildren(el('p',{class:'mute'},'Chưa có ảnh hay video nào.'));err.textContent=''}catch(e){err.textContent=e.message}}
-  root.append(el('div',{class:'row'},el('button',{class:'btn pri',onclick:()=>open('photo')},'+ Tải ảnh lên'),el('button',{class:'btn pri',onclick:()=>open('yt')},'+ Thêm YouTube')),slot,err,grid);load()}
+  root.append(el('div',{class:'row'},el('button',{class:'btn pri',onclick:()=>open('photo')},'+ Tải ảnh lên')),slot,err,grid);load()}
 
 const V={media:mediaView,ctx:ctxView,scn:scnView,...(window.DVX||{})};
 const TITLES={over:['Tổng quan','Những việc cần làm hôm nay'],letters:['Soạn thư','Viết, chọn và duyệt thư'],resp:['Phản hồi','Những điều Việt đã viết lại'],hub:['Cài đặt','Câu chuyện, ngày đặc biệt, thư viện và hệ thống']};
