@@ -254,7 +254,7 @@ async function songsView(root){
           ),
           el('div',{class:'row'},
             el('button',{class:'btn',onclick:()=>openSong(s)},'Sửa'),
-            el('button',{class:'btn bad',onclick:async()=>{if(confirm('Xóa bài này?')){const {error}=await sb.from('songs').delete().eq('id',s.id);if(error){alert(error.message);return}songsView(root)}},'Xóa')
+            el('button',{class:'btn bad',onclick:(async()=>{if(confirm('Xóa bài này?')){const {error}=await sb.from('songs').delete().eq('id',s.id);if(error){alert(error.message);return}songsView(root)}})},'Xóa')
           )
         )
       )))||el('p',{class:'mute'},'Chưa có bài nhạc nào.')
