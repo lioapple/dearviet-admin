@@ -216,7 +216,7 @@ async function hubView(root) {
   const show = k => { window._hub = k; bar.replaceChildren(...Object.entries(sub).map(([x, [n]]) => el('button', { class: 'btn', 'aria-pressed': String(x === k), onclick: () => show(x) }, n))); pane.replaceChildren(); sub[k][1](pane) };
   root.append(bar, pane); show(sub[window._hub] ? window._hub : 'gen');
 }
-const songsView=r=>crud(r,'songs',[['url','Link nhác','text'],['added_by','Thêm bởi','sel',{'admin':'Anh','viet':'Việt'}]],'added_at',x=>[el('b',{},x.title),el('div',{class:'mute'},[x.url,x.added_by==='viet'?'Việt':'Anh'].join(' · '))]);
+const songsView=r=>crud(r,'songs',[['url','Link nhạc','text'],['title','Tên bài hát','text']],'added_at',x=>[el('b',{},x.title),el('div',{class:'mute'},x.url)]);
 
 window.DVX = { hub: hubView, batch: batchView, over: overView, letters: lettersView, resp: respView, sd: sdView, set: setView, songs: songsView };
 })();
