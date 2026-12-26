@@ -111,7 +111,7 @@ const CH={'':'(không)',little_things:'Little Things',places_to_go:'Places to Go
 const D={
  ctx:[['title','Tiêu đề','text'],['description','Mô tả chi tiết','area'],['category','Danh mục','sel',CATS],['entry_type','Loại','sel',TYPES],['period_label','Thời gian','text'],['tags','Thẻ (cách nhau bằng dấu phẩy)','tags'],['importance','Mức quan trọng','sel',IMP],['ai_permission','Quyền cho AI','sel',PERM],['review_at','Ngày xem lại','date']],
  scn:[['name','Tên kịch bản','text'],['description','Mô tả','area'],['status','Trạng thái','sel',SCN],['start_date','Từ ngày','date'],['end_date','Đến ngày','date'],['private_notes','Ghi chú riêng','area'],['may_mention_in_letters','Cho phép nhắc trong thư','chk']],
- photo:[['title','Tiêu đề','text'],['description','Mô tả','area'],['taken_at','Ngày chụp','date'],['location','Địa điểm','text'],['chapter','Chương','sel',CH],['tags','Thẻ','tags'],['approved_for_ai','Cho AI dùng','chk']],
+ photo:[['title','Tiêu đề','text'],['chapter','Chương','sel',CH],['approved_for_ai','Cho AI dùng','chk']],
  yt:[['url','Link YouTube','text'],['title','Tiêu đề','text'],['notes','Ghi chú','area'],['category','Phân loại (nhạc, biểu diễn…)','text'],['tags','Thẻ','tags'],['performed_by_viet','Việt biểu diễn','chk'],['approved_for_ai','Cho AI dùng','chk']]};
 function form(def,init,save,cancel,extra=[]){
   const f=el('form',{class:'card'}),g=el('div',{class:'f'}),inp={},msg=el('p',{class:'msg'});
@@ -148,7 +148,7 @@ async function mediaView(root){
   root.replaceChildren();const slot=el('div'),grid=el('div',{class:'grid'}),err=el('p',{class:'msg'});
   const file=el('input',{type:'file',accept:'image/jpeg,image/png,image/webp'});
   const open=(kind,row)=>{
-    const def=D[kind==='photo'?'photo':'yt'],init=row?(kind==='yt'?{...row}:row):null,done=()=>{slot.replaceChildren();load()};
+    const def=D[kind==='photo'?'photo':'yt'],init=row?(kind==='yt'?{...row}:row):(kind==='photo'?{approved_for_ai:true}:null),done=()=>{slot.replaceChildren();load()};
     slot.replaceChildren(form(def,init,async d=>{
       if(kind==='photo'){
         if(row){const {error}=await sb.from('media').update(d).eq('id',row.id);if(error)throw error;return done()}
